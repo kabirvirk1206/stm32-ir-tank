@@ -1707,6 +1707,25 @@ void ApplicationFunctionSet::ApplicationFunctionSet_IRrecv(void)
   }
 }
 /*串口数据解析*/
+// KV: serial failsafe. If the STM32 stops sending (wire pulled, board reset, out of IR range),
+// the motors stop on their own instead of driving forever.
+#define SerialFailsafe_ms 500
+static unsigned long SerialFrame_Millis = 0;
+
+void ApplicationFunctionSet::ApplicationFunctionSet_SerialFailsafe(void)
+{
+  // Only the serial driving modes. The kit's own modes (follow, obstacle, IR remote) are untouched.
+  if (Application_ConquerorCarxxx0.Functional_Mode == CMD_CarControl_NoTimeLimit ||
+      Application_ConquerorCarxxx0.Functional_Mode == CMD_MotorControl_Speed)
+  {
+    if ((millis() - SerialFrame_Millis) > SerialFailsafe_ms)
+    {
+      ApplicationFunctionSet_ConquerorCarMotionControl(stop_it, 0);
+      Application_ConquerorCarxxx0.Functional_Mode = CMD_Programming_mode; // idle: wait for the next command
+    }
+  }
+}
+
 void ApplicationFunctionSet::ApplicationFunctionSet_SerialPortDataAnalysis(void)
 {
   static String SerialPortData = "";
@@ -1748,6 +1767,7 @@ void ApplicationFunctionSet::ApplicationFunctionSet_SerialPortDataAnalysis(void)
     }
     else if (!error) //检查反序列化是否成功
     {
+      SerialFrame_Millis = millis(); // KV: failsafe timestamp, refreshed by every valid JSON frame
       int control_mode_N = doc["N"];
       char *temp = doc["H"];
       CommandSerialNumber = temp; //获取新命令的序号

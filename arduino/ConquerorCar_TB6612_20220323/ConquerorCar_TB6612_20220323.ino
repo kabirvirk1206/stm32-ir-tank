@@ -32,6 +32,7 @@ void loop()
   Application_FunctionSet.ApplicationFunctionSet_Standby();
   Application_FunctionSet.ApplicationFunctionSet_IRrecv();
   Application_FunctionSet.ApplicationFunctionSet_SerialPortDataAnalysis();
+  Application_FunctionSet.ApplicationFunctionSet_SerialFailsafe(); // KV: 500 ms serial failsafe
 
   Application_FunctionSet.CMD_ServoControl_xxx0();
   Application_FunctionSet.CMD_MotorControl_xxx0();

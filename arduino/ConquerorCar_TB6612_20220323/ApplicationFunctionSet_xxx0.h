@@ -27,6 +27,7 @@ public:
   void ApplicationFunctionSet_KeyCommand(void);         //按键命令
   void ApplicationFunctionSet_SensorDataUpdate(void);   //传感器数据更新
   void ApplicationFunctionSet_SerialPortDataAnalysis(void);
+  void ApplicationFunctionSet_SerialFailsafe(void); // KV: stop motors if serial commands stop for 500 ms
   void ApplicationFunctionSet_IRrecv(void);
 
 public: /*CMD*/
