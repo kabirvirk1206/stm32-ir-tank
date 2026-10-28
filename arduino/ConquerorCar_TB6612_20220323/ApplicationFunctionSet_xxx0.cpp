@@ -738,7 +738,7 @@ void ApplicationFunctionSet::ApplicationFunctionSet_Follow(void)
       else
       {
         //获取时间戳 timestamp
-        if (en == false)
+        if (en == false || (millis() - timestamp) > 4500) // KV: restart the search after 4.5 s instead of sitting still
         {
           en = true;
           timestamp = millis();
