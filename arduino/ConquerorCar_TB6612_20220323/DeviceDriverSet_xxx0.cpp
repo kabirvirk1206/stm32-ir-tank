@@ -283,10 +283,12 @@ void DeviceDriverSet_ULTRASONIC::DeviceDriverSet_ULTRASONIC_Get(uint16_t *ULTRAS
   digitalWrite(TRIG_PIN, HIGH);
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN, LOW);
-  tempda_x = ((unsigned int)pulseIn(ECHO_PIN, HIGH) / 58);
+  // KV: 30 ms timeout (150 cm and back is ~9 ms). The default timeout is 1 s: a missed echo
+  // blocked for up to 1 s, then returned 0, and 0 cm fell inside follow mode's "hand in front" range.
+  tempda_x = ((unsigned int)pulseIn(ECHO_PIN, HIGH, 30000) / 58);
   // *ULTRASONIC_Get = tempda_x;
 
-  if (tempda_x > 150)
+  if (tempda_x == 0 || tempda_x > 150) // KV: 0 = no echo = nothing in range
   {
     *ULTRASONIC_Get = 150;
   }
