@@ -1,0 +1,82 @@
+--- stock/ApplicationFunctionSet_xxx0.cpp
++++ ConquerorCar_TB6612_20220323/ApplicationFunctionSet_xxx0.cpp
+@@ -738,7 +738,7 @@
+       else
+       {
+         //获取时间戳 timestamp
+-        if (en == false)
++        if (en == false || (millis() - timestamp) > 4500) // KV: restart the search after 4.5 s instead of sitting still
+         {
+           en = true;
+           timestamp = millis();
+@@ -1707,6 +1707,25 @@
+   }
+ }
+ /*串口数据解析*/
++// KV: serial failsafe. If the STM32 stops sending (wire pulled, board reset, out of IR range),
++// the motors stop on their own instead of driving forever.
++#define SerialFailsafe_ms 500
++static unsigned long SerialFrame_Millis = 0;
++
++void ApplicationFunctionSet::ApplicationFunctionSet_SerialFailsafe(void)
++{
++  // Only the serial driving modes. The kit's own modes (follow, obstacle, IR remote) are untouched.
++  if (Application_ConquerorCarxxx0.Functional_Mode == CMD_CarControl_NoTimeLimit ||
++      Application_ConquerorCarxxx0.Functional_Mode == CMD_MotorControl_Speed)
++  {
++    if ((millis() - SerialFrame_Millis) > SerialFailsafe_ms)
++    {
++      ApplicationFunctionSet_ConquerorCarMotionControl(stop_it, 0);
++      Application_ConquerorCarxxx0.Functional_Mode = CMD_Programming_mode; // idle: wait for the next command
++    }
++  }
++}
++
+ void ApplicationFunctionSet::ApplicationFunctionSet_SerialPortDataAnalysis(void)
+ {
+   static String SerialPortData = "";
+@@ -1748,6 +1767,7 @@
+     }
+     else if (!error) //检查反序列化是否成功
+     {
++      SerialFrame_Millis = millis(); // KV: failsafe timestamp, refreshed by every valid JSON frame
+       int control_mode_N = doc["N"];
+       char *temp = doc["H"];
+       CommandSerialNumber = temp; //获取新命令的序号
+--- stock/ApplicationFunctionSet_xxx0.h
++++ ConquerorCar_TB6612_20220323/ApplicationFunctionSet_xxx0.h
+@@ -27,6 +27,7 @@
+   void ApplicationFunctionSet_KeyCommand(void);         //按键命令
+   void ApplicationFunctionSet_SensorDataUpdate(void);   //传感器数据更新
+   void ApplicationFunctionSet_SerialPortDataAnalysis(void);
++  void ApplicationFunctionSet_SerialFailsafe(void); // KV: stop motors if serial commands stop for 500 ms
+   void ApplicationFunctionSet_IRrecv(void);
+ 
+ public: /*CMD*/
+--- stock/ConquerorCar_TB6612_20220323.ino
++++ ConquerorCar_TB6612_20220323/ConquerorCar_TB6612_20220323.ino
+@@ -32,6 +32,7 @@
+   Application_FunctionSet.ApplicationFunctionSet_Standby();
+   Application_FunctionSet.ApplicationFunctionSet_IRrecv();
+   Application_FunctionSet.ApplicationFunctionSet_SerialPortDataAnalysis();
++  Application_FunctionSet.ApplicationFunctionSet_SerialFailsafe(); // KV: 500 ms serial failsafe
+ 
+   Application_FunctionSet.CMD_ServoControl_xxx0();
+   Application_FunctionSet.CMD_MotorControl_xxx0();
+--- stock/DeviceDriverSet_xxx0.cpp
++++ ConquerorCar_TB6612_20220323/DeviceDriverSet_xxx0.cpp
+@@ -283,10 +283,12 @@
+   digitalWrite(TRIG_PIN, HIGH);
+   delayMicroseconds(10);
+   digitalWrite(TRIG_PIN, LOW);
+-  tempda_x = ((unsigned int)pulseIn(ECHO_PIN, HIGH) / 58);
++  // KV: 30 ms timeout (150 cm and back is ~9 ms). The default timeout is 1 s: a missed echo
++  // blocked for up to 1 s, then returned 0, and 0 cm fell inside follow mode's "hand in front" range.
++  tempda_x = ((unsigned int)pulseIn(ECHO_PIN, HIGH, 30000) / 58);
+   // *ULTRASONIC_Get = tempda_x;
+ 
+-  if (tempda_x > 150)
++  if (tempda_x == 0 || tempda_x > 150) // KV: 0 = no echo = nothing in range
+   {
+     *ULTRASONIC_Get = 150;
+   }
