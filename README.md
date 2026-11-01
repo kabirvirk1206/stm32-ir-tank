@@ -6,6 +6,13 @@ An Elegoo Conqueror tank with an STM32 Nucleo-F401RE added as a co-processor. Th
 <!-- photo:end -->
 
 <!-- results:start -->
+## Results
+
+| Metric | Result | How it was measured |
+|---|---|---|
+| Button-to-motion latency | 108 ms | average of 20 trials, Flipper button press to the tracks moving |
+| IR commands decoded | 46 of 50 | 50 button presses on the Flipper |
+| Failsafe stop | 523 ms | time from signal loss to the motors stopped |
 <!-- results:end -->
 
 ## How it works
