@@ -3,6 +3,7 @@
 An Elegoo Conqueror tank with an STM32 Nucleo-F401RE added as a co-processor. The Nucleo decodes infrared commands from a Flipper Zero, fires a laser, and sends drive commands over UART to the tank's Arduino Uno, which keeps driving the tracks. If the commands stop, the Uno stops the motors by itself.
 
 <!-- photo:start -->
+![Tank with the Nucleo, IR receiver and laser added, Flipper Zero beside it](docs/img/tank-after.jpg)
 <!-- photo:end -->
 
 <!-- results:start -->
@@ -99,6 +100,15 @@ Protocol NEC, address 0x10 (set up in the Flipper's Infrared app).
 3. IR: each press prints its decode number and command on USART2, which is how the 50-press decode test was counted.
 4. Full chain: Flipper → tank, laser on FIRE.
 
+## Photos
+
+### Before
+
+![The stock Conqueror tank](docs/img/tank-before.jpg)
+
+### After
+
+![With the Nucleo, IR receiver, laser and wiring added](docs/img/tank-after.jpg)
 
 ## Credits
 
